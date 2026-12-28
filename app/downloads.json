@@ -1,0 +1,198 @@
+{
+ "ears": {
+  "about": "Parakeet TDT 0.6B v2 by NVIDIA, converted by istupakov (CC BY 4.0)",
+  "files": [
+   {
+    "to": "parakeet/config.json",
+    "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/config.json",
+    "size": 221,
+    "sha256": "eaab520009b972fb278a2ecdadb80661031aac7d14cda8b23b6a89eefe1ddd1c"
+   },
+   {
+    "to": "parakeet/decoder_joint-model.int8.onnx",
+    "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/decoder_joint-model.int8.onnx",
+    "size": 9716793,
+    "sha256": "097d6c656ab40d266b8030c369a4d836934cb7f3aaea7b8827a37784a1b6ee19"
+   },
+   {
+    "to": "parakeet/encoder-model.int8.onnx",
+    "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/encoder-model.int8.onnx",
+    "size": 636386400,
+    "sha256": "4aa078000b297e76b2620d1d07becfb1fd612971845fd3e27fcca35e9114d89d"
+   },
+   {
+    "to": "parakeet/nemo128.onnx",
+    "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/nemo128.onnx",
+    "size": 138778,
+    "sha256": "52a876971ab68a567d3654ae5790234601146ca2808381204e00fdc5b99a3c07"
+   },
+   {
+    "to": "parakeet/vocab.txt",
+    "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/vocab.txt",
+    "size": 9384,
+    "sha256": "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d"
+   }
+  ]
+ },
+ "voice": {
+  "about": "Kokoro 82M by hexgrad, packed by thewh1teagle (Apache 2.0)",
+  "files": [
+   {
+    "to": "kokoro/kokoro-v1.0.onnx",
+    "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx",
+    "size": 325532387,
+    "sha256": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
+   },
+   {
+    "to": "kokoro/voices-v1.0.bin",
+    "url": "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+    "size": 28214398,
+    "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+   }
+  ]
+ },
+ "wake": {
+  "about": "Keyword and speech detection from sherpa-onnx (Apache 2.0) and Silero VAD (MIT)",
+  "files": [
+   {
+    "to": "wake/files.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2",
+    "size": 17626723,
+    "sha256": "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a",
+    "unpack": [
+     {
+      "from": "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+      "to": "wake/encoder.onnx",
+      "sha256": "1e721676515bcd42a186979733981213c66c80db680e1cc582dfedf3be76e678"
+     },
+     {
+      "from": "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/decoder-epoch-12-avg-2-chunk-16-left-64.onnx",
+      "to": "wake/decoder.onnx",
+      "sha256": "f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3"
+     },
+     {
+      "from": "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx",
+      "to": "wake/joiner.onnx",
+      "sha256": "eae9da0c7e1e6c6a3f4cc42d167899c388f6c6701b94cb96320e4f55df79624c"
+     },
+     {
+      "from": "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/tokens.txt",
+      "to": "wake/tokens.txt",
+      "sha256": "fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53"
+     }
+    ]
+   },
+   {
+    "to": "wake/vad.onnx",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "size": 643854,
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
+   }
+  ]
+ },
+ "body": {
+  "about": "Reze model from github.com/AmyangXYZ/reze-engine. Body and head: Aether Gazer, edits by Shendiyu. Outfit: Reze mod for Evelyn (Zenless Zone Zero) by Stelziey. Rework: AmyangXYZ. No redistribution, no commercial use, no 18+ content.",
+  "files": [
+   {
+    "to": "reze.pmx",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/reze.pmx",
+    "size": 2886608,
+    "sha256": "c6f70928d6270aabd96413da14653a6ff05b47abfdc0a63ca87cc63f47584c68"
+   },
+   {
+    "to": "textures/cloth01.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/cloth01.webp",
+    "size": 309060,
+    "sha256": "c5e6742ea84e15be878c95172d397db083e59ac19e224d1cf9e9cace62a04444"
+   },
+   {
+    "to": "textures/cloth01_skin_ao.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/cloth01_skin_ao.webp",
+    "size": 306240,
+    "sha256": "90ca4690b19f2e48a6f28437485da9b5a299a936994f7340116b4367586607d9"
+   },
+   {
+    "to": "textures/EYE.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/EYE.webp",
+    "size": 407536,
+    "sha256": "f2e58d99d530f118404a424fdc721658db6f0f2cec3670d9bcf7afd4c33b3e7c"
+   },
+   {
+    "to": "textures/face01_sel.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/face01_sel.webp",
+    "size": 74350,
+    "sha256": "3f4d0d7c129bc25a73275a85494ce544ee1104aa53369ba5fd5c88fbcfba54a9"
+   },
+   {
+    "to": "textures/hair.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/hair.webp",
+    "size": 38360,
+    "sha256": "6bcbd99b44007d5b1951e29423cfc08ce042e7f942c758dbef950d5b9a2d6f93"
+   },
+   {
+    "to": "textures/iRon0129_4505.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/iRon0129_4505.webp",
+    "size": 161220,
+    "sha256": "bd6a877abbd3b21d5b8deddf9894ba94acf00ff7f4ec2177ac1d3fee98d73b73"
+   },
+   {
+    "to": "textures/mc1.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/mc1.webp",
+    "size": 3164,
+    "sha256": "bce3c2393083d01e2d4c93e59539e98464a6ce291df056070e4eeba81dc85073"
+   },
+   {
+    "to": "textures/mc3.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/mc3.webp",
+    "size": 3434,
+    "sha256": "51415eb03daab801f43a0c9445fd94f569734864e26a446c4a9b02099670f90e"
+   },
+   {
+    "to": "textures/nuno01.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/nuno01.webp",
+    "size": 470,
+    "sha256": "1ca2f919ab390c5293e18148fb7189fd1f7ec91e98d2fcd336470878bbeb4dd1"
+   },
+   {
+    "to": "textures/skin_torso_a83028bf.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/skin_torso_a83028bf.webp",
+    "size": 596266,
+    "sha256": "8f10bf3cafe5833f5f957611e30cd1f772e0c83bb2d6eab6dcfb74529338584c"
+   },
+   {
+    "to": "textures/thigh_socks.png",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/thigh_socks.png",
+    "size": 1493,
+    "sha256": "a29adf1b289b6388a1ca49d2981d6bb96bac024213359339f04851fda54c622d"
+   },
+   {
+    "to": "textures/toon2.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/toon2.webp",
+    "size": 2260,
+    "sha256": "5f704bc8dfa70c404d11d0ed6461f3a8fa5666da860a0483701e55d71f568d5c"
+   },
+   {
+    "to": "textures/toon3.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/toon3.webp",
+    "size": 2090,
+    "sha256": "51edb3e3d91ee16ea6edad270c868d0e4e0c828c098f3bf52770dff1fe18a8c2"
+   },
+   {
+    "to": "textures/zzz_EvelynBodyADiffuse.webp",
+    "url": "https://raw.githubusercontent.com/AmyangXYZ/reze-engine/f4521ed6610b379d0d4e58aea95e7071c1ff6f78/web/public/models/reze-v8/textures/zzz_EvelynBodyADiffuse.webp",
+    "size": 408998,
+    "sha256": "a208c1ff67f9541fe169a0eae89ded09558978733db3d52498e86d7addb7d321"
+   }
+  ]
+ },
+ "brains": {
+  "qwen3:8b": {
+   "size": 5225388164,
+   "card_mb": 7000
+  },
+  "qwen3:4b": {
+   "size": 2497293931,
+   "card_mb": 0
+  }
+ }
+}

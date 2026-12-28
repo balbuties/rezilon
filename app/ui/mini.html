@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Reze mini</title>
+<style>
+  @property --a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: transparent; font: 16px/1.4 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; }
+  body { --smooth: cubic-bezier(.22, 1, .36, 1); --chroma: #bc82f3, #f5a3d8, #ff6778, #ffba71, #8fd3ff, #8d9fff, #bc82f3; }
+#body { --glow: .55; position: absolute; left: 50%; bottom: 44px; cursor: grab; touch-action: none; width: 64px; height: 64px; transform: translate(-50%, 24px) scale(.86); opacity: 0;
+  transition: width .6s var(--smooth), height .6s var(--smooth), transform .6s var(--smooth), opacity .3s; } .up #body, .bye #body { animation: turn 7s linear infinite; }
+@keyframes turn { to { --a: 360deg; } }
+.up #body { transform: translate(-50%, 0); opacity: 1; }
+[data-state=listening] #body { width: 236px; height: 72px; } .up[data-state=thinking] #body { width: 176px; height: 72px; animation-duration: 2.6s; } [data-state=talking] #body { width: 590px; height: 92px; }
+.layer { position: absolute; inset: 0; border-radius: 46px; pointer-events: none; }
+.glow { background: conic-gradient(from var(--a), var(--chroma)); }
+#halo { inset: -5px; border-radius: 52px; filter: blur(16px); opacity: var(--glow); }
+#rim { inset: -1.5px; border-radius: 48px; }
+#glass { background: rgb(22 22 28); overflow: hidden; } 
+#soft { position: absolute; inset: 0; filter: blur(9px); opacity: var(--glow); } #tint { inset: -4px; border-radius: 50px; padding: 11px; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+#clip { overflow: hidden; }
+#orb { position: absolute; left: 8px; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, #5a5f86, #2a2b40); transition: all .6s var(--smooth); } [data-state=drop] #orb { left: 4px; }
+[data-state=talking] #orb { left: 12px; width: 68px; height: 68px; margin-top: -34px; } #her { position: absolute; inset: 0; } #view { width: 100%; height: 100%; display: block; }
+/* Without her 3D body, a small light stands in for her. */
+.nobody #orb { background: radial-gradient(circle at 34% 28%, #fff 0 5%, #ffd0ea 16%, #c18bff 44%, #5a3fb0 74%, #221a44); } .nobody #her { display: none; }
+#inside { position: absolute; left: 76px; right: 20px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 16px; opacity: 0; transition: opacity .3s; } .up:not([data-state=drop]) #inside { opacity: 1; transition: opacity .4s .15s; } [data-state=talking] #inside { left: 98px; }
+#words { flex: 1; display: none; font-weight: 500; font-size: 19px; line-height: 1.3; letter-spacing: -.012em; } [data-state=talking] #words { display: block; }
+#words span { display: inline-block; color: rgb(255 255 255 / .52); transition: color .35s; animation: in .5s calc(var(--i) * 22ms) var(--smooth) both; } @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+#words .said { color: #fff; } #words .now { color: transparent; background: linear-gradient(100deg, #c9a0ff, #ff9ccb 45%, #ffbf85) text; -webkit-background-clip: text; }
+#wave { width: 116px; height: 46px; flex: none; } [data-state=talking] #wave { width: 74px; } [data-state=thinking] #wave { width: 70px; }
+#open { width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / .12); border: 0; padding: 0; color: #fff; cursor: pointer; flex: none; display: none; place-items: center; } #open:hover { background: rgb(255 255 255 / .26); } #open svg { width: 14px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } [data-state=talking] #open { display: grid; }
+[data-state=talking].tall #body { height: 112px; } .tall #words { font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { #body, #orb { transition-duration: .01s !important; animation: none !important; } #words span { animation-duration: .01s !important; } }
+</style>
+<body data-state="drop">
+<div id="body" title="Click to stop her. Drag to move her."><div id="halo" class="layer glow"></div><div id="rim" class="layer glow"></div><div id="glass" class="layer"></div><div id="clip" class="layer"><div id="soft"><div id="tint" class="layer glow"></div></div></div>
+  <div id="orb"><div id="her"><canvas id="view" aria-label="Reze"></canvas></div></div>
+  <div id="inside"><div id="words" aria-live="polite"></div><canvas id="wave" aria-hidden="true"></canvas><button id="open" type="button" aria-label="Video call" title="Video call"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div></div>
+<script type="module">
+import { Body } from "./body.js"
+import { Subtitles } from "./subtitles.js"
+import { Vec3 } from "./engine/dist/index.js"
+
+const $ = id => document.getElementById(id), root = document.body, bar = $("body")
+const reze3d = window.reze3d = new Body($("view"))
+let api = null, state = "asleep", up = false, moving = false, level = .1, shrink, leave, levels = [], started = 0
+
+// Her voice as one flowing ribbon of light.
+const c = $("wave"), g = c.getContext("2d"), inks = [["#bc82f3", 1, 0], ["#ff6f9f", 1.35, 1.7], ["#ffba71", .8, 3.1], ["#79b8ff", 1.15, 4.6]]
+function draw(now, aim) {
+  const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio; if (c.width !== w * d) { c.width = w * d; c.height = h * d }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "screen"; level += (aim - level) * .16
+  for (const [ink, k, p] of inks) { g.beginPath()
+    for (const side of [1, -1]) for (let i = 0; i <= 40; i++) { const x = side > 0 ? i / 40 : 1 - i / 40, env = Math.sin(Math.PI * x) ** 2, y = Math.sin(x * 5.5 * k + now / 420 * k + p) * env * level * h * .46; g.lineTo(x * w, h / 2 + y * side * (side > 0 ? 1 : .35) + side * .7) }
+    g.fillStyle = ink; g.globalAlpha = .62; g.fill() }
+}
+const go = s => { root.dataset.state = s }
+const frame = now => {
+  if (!moving) return
+  requestAnimationFrame(frame)
+  const s = root.dataset.state, voice = Math.min(1, (levels[Math.floor((now - started) / 1000 * 30)] ?? 0) * 7)
+  draw(now, s === "talking" ? .05 + voice * .95 : s === "thinking" ? .42 : .55 + .3 * Math.sin(now / 310) * Math.sin(now / 730))
+  bar.style.setProperty("--glow", (.5 + (s === "talking" ? level * .4 : .08)).toFixed(3))
+}
+
+const subs = window.subs = new Subtitles($("words"), 105)
+function say(text) {                       // makes room for the longest sentence, then waits for her voice
+  root.classList.toggle("tall", subs.parts(text).some(p => p.length > 70));
+  subs.prepare(text)
+}
+
+const handle = {
+  hello: () => clearTimeout(leave),
+  state: s => {
+    clearTimeout(leave); state = s; reze3d.setState(s)
+    if (s === "asleep") {
+      if (!up) return
+      up = false; subs.clear(); root.classList.add("bye"); root.dataset.state = "drop"; root.classList.remove("up", "tall")
+      leave = setTimeout(() => { moving = false; $("words").replaceChildren(); api?.gone() }, 650)      // nothing runs once she has gone
+      return
+    }
+    if (!moving) { moving = true; requestAnimationFrame(frame) }
+    clearTimeout(shrink); if (!up) { up = true; root.classList.remove("bye"); go("drop"); void bar.offsetWidth; root.classList.add("up"); api?.shape(700, 190); shrink = setTimeout(() => { go(state); fitClicks() }, 330) } else { api?.shape(700, 190); go(s); fitClicks() }
+  },
+  feeling: name => reze3d.setFeeling(name),
+  mouth: l => { levels = l; started = performance.now(); reze3d.speak(l); if (!l.length) subs.clear() },
+  saying: d => subs.start(d.text, d.levels),
+  message: d => { if (d.who === "reze") say(d.text) },
+}
+// After the bar has settled, only the bar itself catches clicks.
+let settle; const fitClicks = () => { clearTimeout(settle); settle = setTimeout(() => { if (up) api?.shape(bar.offsetWidth + 80, bar.offsetHeight + 84) }, 1000) }
+
+// Drag her anywhere. A click without moving stops her.
+let held = null, travelled = 0, sending = false, due = [0, 0]
+const send = async () => { if (sending || !(due[0] || due[1])) return; sending = true; const [x, y] = due; due = [0, 0]; await api.move(x, y); sending = false; send() }
+bar.onpointerdown = e => { if (e.target.closest("#open")) return; held = [e.screenX, e.screenY]; travelled = 0; bar.setPointerCapture(e.pointerId) }
+bar.onpointermove = e => { if (!held) return; const dx = e.screenX - held[0], dy = e.screenY - held[1]; held = [e.screenX, e.screenY]; travelled += Math.abs(dx) + Math.abs(dy); if (travelled > 5) { due[0] += dx; due[1] += dy; send() } }
+bar.onpointerup = bar.onpointercancel = e => { if (!held) return; held = null; if (e.type === "pointerup" && travelled <= 5 && state === "talking") api.ring() }
+$("open").onclick = () => { api.open_cafe() }
+
+async function run() {
+  api = window.pywebview.api
+  try {
+    await reze3d.load()
+    const head = reze3d.model.getBoneWorldPosition("頭")
+    reze3d.engine.setCameraTarget(new Vec3(head.x, head.y + .59, head.z)); reze3d.engine.setCameraFov(.1545); reze3d.engine.setCameraDistance(25)
+    reze3d.setSize(68 * devicePixelRatio * 2, 68 * devicePixelRatio * 2)
+  } catch (e) { window.bodyError = String(e?.stack || e); root.classList.add("nobody") }
+  // One rehearsal while the window is still far off the screen, so the first real pop-up is smooth.
+  const wait = ms => new Promise(r => setTimeout(r, ms))
+  say("Just a moment."); handle.feeling("hello")
+  for (const s of ["talking", "listening", "thinking", "talking"]) { handle.state(s); if (s === "talking") subs.light(1); await wait(700) }
+  handle.state("asleep"); await wait(1200)
+  await api.ready(); window.ready = true
+  for (;;) for (const e of await api.wait_for_events()) await handle[e.kind]?.(e.data)
+}
+window.pywebview?.api ? run() : addEventListener("pywebviewready", run, { once: true })
+</script>
+</body>
+</html>

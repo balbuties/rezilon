@@ -1,0 +1,11 @@
+/dist/
+/setup/target/
+__pycache__/
+*.pyc
+*.pmx
+/setup/uv.zip
+memory.md
+about_me.md
+feedback.md
+settings.toml
+fish_key.txt

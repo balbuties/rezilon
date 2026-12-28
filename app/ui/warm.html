@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Rezilon</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f0906; color: #f7ead6; font: 16px/1.45 "Segoe UI", sans-serif; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; } :focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
+
+  /* The cafe is painted at 1600 x 1000 and scaled as one piece. Reze sits between the room and the table. */
+  #stage { position: absolute; left: 0; top: 0; width: 1600px; height: 1000px; transform-origin: 0 0; }
+  #stage > img, #stage > svg { position: absolute; inset: 0; width: 1600px; height: 1000px; } #stage > img { pointer-events: none; }
+  #view { position: absolute; left: 627px; top: 92px; width: 940px; height: 570px; pointer-events: none; filter: brightness(.93) saturate(1) sepia(.17) hue-rotate(0deg); transition: filter 1.1s; } .dark #view { filter: brightness(.72) saturate(.72) sepia(0) hue-rotate(-14deg); transition-duration: 1.5s; }
+  .lit { will-change: opacity; transition: opacity 1.1s cubic-bezier(.3, 0, .25, 1); } .dark .lit { opacity: 0; transition: opacity 1.5s cubic-bezier(.35, 0, .3, 1); }
+  #lamp, .item { cursor: pointer; outline: none; } #lamp:focus-visible path, .item:focus-visible rect { stroke: #ffd98a; stroke-width: 3; }
+  .hi { opacity: 0; transition: opacity .3s; } .hi text { font: 700 31px "Segoe Print", "Ink Free", cursive; fill: #ffd98a; } .item:hover .hi { opacity: .65; } .item[aria-expanded=true] .hi, body:not([data-state=asleep]) #ring .hi { opacity: 1; }
+
+  #status { position: fixed; right: 18px; top: 16px; padding: 6px 15px; border-radius: 99px; background: rgb(18 10 5 / .66); font-size: 14px; }
+  #low { position: fixed; left: 50%; bottom: 20px; width: min(680px, calc(100% - 48px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; pointer-events: none; }
+  body:has(#page.open) #low { left: auto; right: 24px; transform: none; width: calc(100% - clamp(320px, 38vw, 460px) - 74px); }
+  #line { padding: 0 8px; font: 600 23px/1.4 "Segoe UI", sans-serif; color: rgb(255 248 234 / .55); text-shadow: 0 1px 2px rgb(0 0 0 / .85), 0 2px 12px rgb(0 0 0 / .65); text-wrap: balance; overflow-wrap: anywhere; transition: opacity .3s; user-select: text; }
+  #line span { transition: color .16s, text-shadow .3s; } #line .said { color: #fff8ea; } #line .now { color: #ffd27a; text-shadow: 0 0 16px rgb(255 180 80 / .8), 0 1px 2px rgb(0 0 0 / .85); }
+  #shade { position: fixed; inset: auto 0 0; height: 250px; background: linear-gradient(transparent, rgb(12 6 3 / .8)); pointer-events: none; transition: opacity .6s; } body[data-state=asleep]:not(.reacting) #shade { opacity: 0; transition: opacity .8s 2.4s; }
+  #heard { transition: opacity .5s; } .gone { opacity: 0; }
+  #heard, #note { padding: 3px 13px; border-radius: 99px; background: rgb(18 10 5 / .66); font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #note { white-space: normal; border-radius: 14px; } :is(#heard, #note, #line):empty { display: none; }
+  body[data-state=asleep]:not(.reacting) :is(#line, #heard, #note) { opacity: 0; transition: opacity .8s 2.4s; pointer-events: none; }
+  #talk { width: 100%; height: 46px; display: flex; align-items: center; border-radius: 99px; background: rgb(18 10 5 / .74); pointer-events: auto; transition: box-shadow .2s; } #talk:has(#say:focus) { box-shadow: 0 0 0 2px #ffc46b; }
+  #say { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: #fff; font: inherit; user-select: text; } #say::placeholder { color: #d9c9b2; }
+  #talk button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; } #talk button:hover, #talk button[aria-expanded=true] { color: #ffd98a; } #talk svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #mic .slash { display: none; } #mic.off { color: #ff9b85; } #mic.off .slash { display: block; }
+
+  /* Open pages are written on a bigger chalkboard. */
+  #page { position: fixed; left: 26px; top: 24px; bottom: 22px; width: clamp(320px, 38vw, 460px); padding: 22px 24px; border: 9px solid #6b4526; border-radius: 6px; background: linear-gradient(140deg, #29292b, #1b1c1f); box-shadow: 0 18px 50px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(0 0 0 / .6); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8b8478 transparent; user-select: text; visibility: hidden; opacity: 0; transform: translateX(-24px) scale(.97); transform-origin: 0 30%; transition: .28s cubic-bezier(.2, .9, .3, 1); }
+  #page.open { visibility: visible; opacity: 1; transform: none; } #page h2 { margin: 0 0 14px; font: 700 27px/1.3 "Segoe Print", "Ink Free", cursive; color: #ffe2a8; } #page p { margin: 0 0 11px; overflow-wrap: anywhere; }
+  #page .you, #page .reze { width: fit-content; max-width: 88%; padding: 7px 14px; border-radius: 16px; background: #3a3532; } #page .you { margin-left: auto; background: #7a4a22; } #page .note { font-size: 14px; color: #c9beae; }
+  #page input { width: 100%; padding: 10px 13px; margin-bottom: 14px; border: 1.5px solid #8b8478; border-radius: 9px; background: none; color: #fff; font: inherit; outline: 0; } #page input:focus { border-color: #ffd98a; } #page input::placeholder { color: #bdb3a4; }
+  #page .pick { display: block; width: 100%; margin: 0 0 9px; padding: 10px 14px; border: 1.5px solid #8b8478; border-radius: 9px; text-align: left; } #page .pick:hover { border-color: #ffd98a; color: #ffe2a8; } #page p .pick { display: inline; width: auto; margin: 0 0 0 10px; padding: 1px 10px; font-size: 14px; }
+  #page > button { position: absolute; right: 14px; top: 16px; width: 36px; height: 36px; border-radius: 50%; font-size: 23px; line-height: 1; } #page > button:hover { background: #4a4541; }
+  @media (prefers-reduced-motion: reduce) { .lit, .dark .lit, #view, #page, .hi { transition: none; } }
+</style>
+<body data-state="asleep" class="dark">
+<div id="stage">
+  <img src="warm/back_off.jpg" alt=""><img class="lit" src="warm/back_on.jpg" alt="">
+  <canvas id="view" aria-label="Reze"></canvas>
+  <img src="warm/front_off.webp" alt=""><img class="lit" src="warm/front_on.webp" alt="">
+  <svg viewBox="0 0 1600 1000"><defs><filter id="chalky" x="-.1" y="-.1" width="1.2" height="1.2"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 0 0 0 1.95" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs><g class="item" id="ring" tabindex="0" role="button" aria-label="Talk"><rect x="290" y="174" width="128" height="48" fill="transparent"/><g class="hi" filter="url(#chalky)"><text x="298" y="206">Talk</text><path d="M298 216q37-5 74 0" stroke="#ffd98a" stroke-width="3.5" fill="none"/></g></g><g class="item" id="notes" tabindex="0" role="button" aria-label="Notes"><rect x="290" y="224" width="128" height="48" fill="transparent"/><g class="hi" filter="url(#chalky)"><text x="298" y="256">Notes</text><path d="M298 266q46-5 92 0" stroke="#ffd98a" stroke-width="3.5" fill="none"/></g></g><g class="item" id="clock" tabindex="0" role="button" aria-label="Timers"><rect x="290" y="274" width="128" height="48" fill="transparent"/><g class="hi" filter="url(#chalky)"><text x="298" y="306">Timers</text><path d="M298 316q52-5 104 0" stroke="#ffd98a" stroke-width="3.5" fill="none"/></g></g><g class="item" id="player" tabindex="0" role="button" aria-label="Music"><rect x="290" y="324" width="128" height="48" fill="transparent"/><g class="hi" filter="url(#chalky)"><text x="298" y="356">Music</text><path d="M298 366q47-5 94 0" stroke="#ffd98a" stroke-width="3.5" fill="none"/></g></g><g class="item" id="memory" tabindex="0" role="button" aria-label="Memories"><rect x="290" y="374" width="190" height="48" fill="transparent"/><g class="hi" filter="url(#chalky)"><text x="298" y="406">Memories</text><path d="M298 416q76-5 152 0" stroke="#ffd98a" stroke-width="3.5" fill="none"/></g></g>
+    <g id="lamp" role="button" tabindex="0" aria-label="Table lamp" aria-pressed="false"><path d="M588 412h104l44 122q-96 20-192 0zM574 534h132v210h-132z" fill="transparent"/></g></svg>
+</div>
+<div id="status" role="status">Asleep. Say "Hey Reze"</div>
+<aside id="page" aria-label="Open page"><h2></h2><button type="button" aria-label="Close">&times;</button><div></div></aside>
+<div id="shade"></div>
+<div id="low"><div id="heard"></div><div id="line" aria-live="polite"></div><div id="note"></div>
+  <form id="talk"><button id="phone" type="button" aria-label="Messages" title="Messages"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button><input id="say" placeholder="Type to Reze" autocomplete="off" aria-label="Message">
+  <button id="mic" type="button" aria-label="Microphone" title="Microphone on or off"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 3l16 18"/></svg></button></form></div>
+<script type="module">
+import "./lamp_moods.js"
+import { Body } from "./body.js"
+import { Subtitles } from "./subtitles.js"
+import { MOODS } from "./moods.js"
+import { Vec3 } from "./engine/dist/index.js"
+
+const $ = id => document.getElementById(id), root = document.body
+
+// Reze, plus short reactions that play even if she was asleep.
+class LampBody extends Body {
+  react(name, ms) {
+    const now = performance.now()
+    this.reacting = name; this.reactEnds = now + ms
+    if (this.state === "asleep") { this.sleepAt = this.reactEnds + 2600; this.stopAt = this.sleepAt + 2500 }
+    if (this.model) { this.choose(now); this.wake() }
+  }
+  setState(state) { if (state !== "asleep") this.reacting = null; const until = this.reacting ? this.reactEnds : 0; super.setState(state); if (until > performance.now()) { this.sleepAt = until + 2600; this.stopAt = this.sleepAt + 2500 } }
+  choose(now) {
+    if (this.reacting && now > this.reactEnds) { this.reacting = null; this.poseName = null }
+    if (!this.reacting) return super.choose(now)
+    if (this.poseName === this.reacting) return
+    this.pose = MOODS[this.reacting][0]; this.poseName = this.reacting; this.poseSince = now
+    if (!this.blinking) { this.blinking = true; this.model.setAutoBlink({ interval: 4 }); this.model.setEyeTracking({ strength: .6 }) }
+  }
+}
+
+// The stage covers the window, and never crops the menu or Reze.
+let sizing
+const fit = () => {
+  const W = innerWidth, H = innerHeight, k = Math.max(W / 1600, Math.min(H / 1000, W / 1110)), spare = 1600 * k - W
+  $("stage").style.transform = `translate(${-Math.min(spare / 2, 215 * k)}px, 0) scale(${k})`
+  clearTimeout(sizing); sizing = setTimeout(() => window.body?.setSize?.(940 * k * devicePixelRatio * 1.5, 570 * k * devicePixelRatio * 1.5), 150)
+}
+addEventListener("resize", fit)
+const body = window.body = new LampBody($("view"))
+const loaded = body.load().then(() => {
+  const head = body.model.getBoneWorldPosition("頭")
+  body.engine.setCameraTarget(new Vec3(head.x, head.y - .29, head.z)); body.engine.setCameraFov(.2713); body.engine.setCameraDistance(25); fit(); window.ready = true
+}).catch(e => { window.bodyError = String(e?.stack || e); handle.message({ who: "note", text: "My 3D body couldn't load, but I still work: " + e.message }) })
+
+const STATUS = { asleep: 'Asleep. Say "Hey Reze"', listening: "Listening", thinking: "Thinking", talking: "Talking. Click Talk to stop" }
+const MUSIC = ["lofi hip hop", "rainy night jazz", "city pop", "piano for studying"], PAGES = ["phone", "notes", "clock", "memory", "player"]
+const talk = [], page = $("page"), inside = page.querySelector("div")
+let state = "asleep", micOn = true, openPage = null, reze = null
+
+const line = (text, who = "") => { const p = document.createElement("p"); p.className = who; p.textContent = text; return p }   // always plain text
+const press = (label, act) => { const b = document.createElement("button"); b.type = "button"; b.className = "pick"; b.textContent = label; b.onclick = act; return b }
+const subs = window.subs = new Subtitles($("line"))
+
+// The lamp. It comes on when she wakes and goes off once she is asleep. You can also click it whenever you like.
+const DARK = [["tease", "Scared I'd see you blushing?"], ["cozy", "Mm. This is nice."], ["who", "Was that you?"], ["shy", "Don't stare. I can feel it."]]
+let turn = 0, next, dim, calm
+const light = on => { root.classList.toggle("dark", !on); $("lamp").setAttribute("aria-pressed", on) }
+const react = (name, ms, words) => {
+  body.react(name, ms); if (state === "talking") return             // don't write over what she is saying
+  root.classList.add("reacting")
+  if (state === "asleep" && reze) { subs.prepare(words); reze.lamp(words).then(spoken => spoken || subs.show(words)) } else subs.show(words)
+  clearTimeout(calm); calm = setTimeout(() => root.classList.remove("reacting"), ms)
+}
+const flick = () => {
+  const on = root.classList.contains("dark"); light(on); clearTimeout(next); clearTimeout(dim)
+  if (on) return react("squint", 4700, "Too bright. Warn me next time.")
+  const [face, words] = DARK[turn++ % DARK.length]
+  react("gasp", 2100, "Ah."); next = setTimeout(() => react(face, 4200, words), 1500)
+}
+
+function show() { root.dataset.state = state; $("status").textContent = state === "asleep" && !micOn ? "Asleep, not listening" : STATUS[state] }
+const handle = {
+  state: s => {
+    if (s !== "asleep" && state === "asleep") { light(true); root.classList.remove("reacting"); clearTimeout(next) }
+    if (s !== "asleep") clearTimeout(dim); else if (state !== "asleep") { clearTimeout(dim); dim = setTimeout(() => light(false), 5000) }
+    state = s; if (s === "listening") $("heard").textContent = ""; show(); body.setState(s)
+  },
+  feeling: name => body.setFeeling(name),
+  mouth: levels => { body.speak(levels); if (!levels.length) subs.clear() },
+  saying: d => { subs.start(d.text, d.levels); $("heard").classList.add("gone") },
+  mic: on => { micOn = on; $("mic").classList.toggle("off", !on); $("mic").setAttribute("aria-pressed", on); show() },
+  learned: () => { if (openPage === "memory") pages.memory() },
+  message: d => {
+    talk.push([d.who, d.text]); if (talk.length > 200) talk.shift()
+    if (d.who === "reze") { subs.prepare(d.text); $("note").textContent = "" }
+    else if (d.who === "you") { $("heard").textContent = d.text; $("heard").classList.remove("gone") }
+    else setTimeout(() => { $("note").textContent = d.text }, 60)
+    if (openPage === "phone") pages.phone()
+  },
+}
+
+const time = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
+const mark = () => { for (const id of PAGES) $(id).setAttribute("aria-expanded", id === openPage) }
+function turnTo(id, title, parts) { openPage = id; page.querySelector("h2").textContent = title; inside.replaceChildren(...parts); page.classList.add("open"); mark() }
+const close = () => { openPage = null; page.classList.remove("open"); mark() }
+const pages = {
+  phone() { turnTo("phone", "Messages", talk.length ? talk.map(([who, t]) => line(t, who)) : [line("Nothing yet. Say hi to her.")]); page.scrollTop = page.scrollHeight },
+  async notes() {
+    const list = reze ? await reze.notes() : [], f = document.createElement("form"), box = document.createElement("input")
+    box.placeholder = "Write a note"; box.setAttribute("aria-label", "New note"); f.append(box)
+    f.onsubmit = async e => { e.preventDefault(); if (box.value.trim() && reze) { await reze.write_note(box.value); pages.notes() } }
+    turnTo("notes", "Notes", [f, ...(list.length ? list.map(n => line(n)) : [line("No notes yet.")])])
+  },
+  async memory() {
+    const known = reze ? await reze.memories() : []
+    const kept = known.map(k => { const p = line(k); p.append(press("Forget", async () => { await reze.forget_memory(k); pages.memory() })); return p })
+    turnTo("memory", "What I remember", kept.length ? kept : [line("Nothing yet. Talk to me.")])
+  },
+  async clock() {
+    const list = reze ? await reze.timers() : []
+    const rows = list.map(t => { const p = line(`${time(t.left)}  ${t.label}`); p.append(press("Cancel", async () => { await reze.cancel_timer(t.id); pages.clock() })); return p })
+    turnTo("clock", "Timers", [...(rows.length ? rows : [line("No timers running.")]), ...[5, 15, 25].map(m => press(`${m} minutes`, () => { reze?.type(`set a timer for ${m} minutes`); close() }))])
+  },
+  player() { turnTo("player", "Music", [line("Pick something, or tell her a song. It plays on YouTube in your browser."), ...MUSIC.map(m => press(m, () => { reze?.type(`play ${m} on youtube`); close() }))]) },
+}
+setInterval(async () => { if (openPage === "clock") { const l = reze ? await reze.timers() : []; if (openPage === "clock" && l.length) pages.clock() } }, 1000)
+const wire = (id, act) => { $(id).onclick = act; $(id).onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act() } } }
+for (const id of PAGES) wire(id, () => openPage === id ? close() : pages[id]())
+wire("lamp", flick)
+page.querySelector("button").onclick = close
+addEventListener("keydown", e => { if (e.key === "Escape") close() })
+fit(); mark()
+
+async function run() {
+  reze = window.pywebview.api
+  wire("ring", () => reze.ring())
+  $("mic").onclick = () => reze.toggle_mic()
+  $("talk").onsubmit = e => { e.preventDefault(); const t = $("say").value.trim(); if (t) { $("say").value = ""; reze.type(t) } }
+  talk.push(...await reze.start()); show()
+  loaded.finally(() => reze.on_screen())
+  for (;;) { for (const e of await reze.wait_for_events()) handle[e.kind]?.(e.data); show() }
+}
+window.pywebview?.api ? run() : addEventListener("pywebviewready", run, { once: true })
+</script>
+</body>
+</html>

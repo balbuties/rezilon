@@ -1,0 +1,27 @@
+# The settings Reze comes with. To change something, put it in settings.toml in her data folder
+# (Start menu > Rezilon data) and restart her. An update replaces this file, but never yours.
+
+[brain]
+model = "qwen3:8b"
+context = 4096          # how much she keeps in mind; bigger uses more GPU memory
+keep_loaded = "5m"      # the brain leaves the GPU after this long without use
+
+[voice.fish]            # online voice; she falls back to the local one below if it fails
+enabled = false
+voice_id = "933563129e564b19a115bedd57b7406a"   # Sarah, a library voice; paste another voice's ID to change it
+style = "[soft, playful and teasing]"           # acting direction, not spoken aloud; "" for none
+model = "s3-pro-free"   # free under fair use; "s3-pro" is the paid version
+
+[voice]                 # local backup voice (Kokoro)
+name = "af_heart"       # blend voices with +, like "af_heart+jf_alpha"
+speed = 1.0
+pitch = 1.0             # 1.1 is 10% higher
+name_sounds_like = "Rehzeh"   # how her own name is spoken aloud
+
+[music]                 # "play some music" picks one of these, then YouTube Music carries on with similar songs
+anything = ["Iris Out Kenshi Yonezu", "Jane Doe Kenshi Yonezu Hikaru Utada", "Kick Back Kenshi Yonezu", "lofi chill"]
+
+[idle]
+idle_after_seconds = 60       # this long after she falls asleep, everything unloads and she only listens for her name
+unload_after_seconds = 60     # frees the speech and voice models from RAM
+follow_up_seconds = 8         # after she answers, how long you can keep talking without saying her name
